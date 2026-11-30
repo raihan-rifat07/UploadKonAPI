@@ -1,8 +1,6 @@
 # UploadKon — guest file uploader
 
-A clean, minimal guest uploader for **https://uploadkon.ir**, with the SfileX
-design (same layout, fonts and upload card as the SfileUploaderAPI suite —
-hero, floating glass nav, upload card, feature grid).
+A clean, warm guest uploader for **https://uploadkon.ir** — centered serif hero, teal accent, Sfile-inspired but its own design.
 
 - Guest upload, no account, no API key.
 - Guest cap: **100 MB** per file. Guest files deleted after 15 days.
