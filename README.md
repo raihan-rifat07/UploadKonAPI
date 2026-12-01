@@ -1,13 +1,184 @@
-# UploadKon — guest file uploader
+# UploadKon
 
-A clean, warm guest uploader for **https://uploadkon.ir** — centered serif hero, teal accent, Sfile-inspired but its own design.
+<p align="center">
+  <img src="./docs/banner.png" alt="UploadKon — Send a file. Share it anywhere." width="100%">
+</p>
 
-- Guest upload, no account, no API key.
-- Guest cap: **100 MB** per file. Guest files deleted after 15 days.
-- 25 guest file types.
-- One API route: `POST /api/upload` (multipart `file`, `expireSeconds?` for
-  tmpfiles) → `{ ok, shareUrl, directUrl?, deleteUrl?, note? }`.
-- `GET /api/health` for deploy smoke checks.
+<p align="center">
+  <strong>Send a file. Share it anywhere.</strong><br>
+  A warm, simple guest uploader for <a href="https://uploadkon.ir">uploadkon.ir</a> — no account, no API key. Pick a file, get a share link, done.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-15.5.2-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 15.5.2">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111111" alt="React 19">
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker ready">
+  <img src="https://img.shields.io/badge/Render-Ready-46E3B7?style=for-the-badge&logo=render&logoColor=111111" alt="Render ready">
+</p>
+
+<p align="center">
+  <a href="#api-reference"><strong>API Docs</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#installation"><strong>Self-host</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#provider-protocol"><strong>Provider protocol</strong></a>
+</p>
+
+> **Live demo:** none linked — the Render service (`uploadkonapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-01, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Render](#deploy-on-render) section below.
+
+---
+
+## Table of contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [API reference](#api-reference)
+- [Architecture](#architecture)
+- [Provider protocol](#provider-protocol)
+- [Verification status](#verification-status)
+- [Installation](#installation)
+- [Deploy on Render](#deploy-on-render)
+- [Configuration](#configuration)
+- [Limitations](#limitations)
+- [Changelog](#changelog)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+
+---
+
+## Features
+
+| Area | Capability |
+|---|---|
+| Upload | Guest upload — no account, no API key |
+| Upload | Up to **100 MB** per file (provider guest cap) |
+| Upload | Files over 10 MB use the provider's chunked path (10 MB slices) |
+| Upload | Drag-and-drop or file picker, with progress |
+| Upload | **25 guest file types** (images, documents, archives, audio) |
+| Upload | Delete link returned with the upload, when the provider gives one |
+| Upload | Guest files deleted after **15 days** (provider policy) |
+| API | One route: `POST /api/upload` (multipart `file`) |
+| API | `GET /api/health` for deploy smoke checks |
+| API | Honest errors — a failed upstream upload surfaces as 502, never a fake link |
+| UI | Warm cream + Fraunces serif + teal accent, centered hero, 3-step flow |
+| UI | Sileo toasts, responsive mobile/desktop |
+| Deployment | Docker + Render Blueprint (`render.yaml`), no env vars required |
+
+---
+
+## How it works
+
+Three steps, nothing else. No signup screens, no waiting rooms.
+
+| Step | What happens |
+|---|---|
+| 01 — Pick a file | Drag it in or choose from your device — up to 100 MB, 25 guest file types. |
+| 02 — We upload it | Straight to uploadkon.ir, in 10 MB chunks when the file is big. |
+| 03 — Copy the link | Share it anywhere. Keep the delete link safe — guest files vanish after 15 days. |
+
+---
+
+## API reference
+
+Base URL: your deployment, e.g. `http://localhost:3000`.
+
+### Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/health` | Service + provider + timestamp. Deploy smoke check. |
+| `POST` | `/api/upload` | Guest upload. Multipart `file` (required). Returns share/direct/delete links. |
+
+### `GET /api/health`
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+```json
+{
+  "ok": true,
+  "service": "uploadkon-api",
+  "provider": "https://uploadkon.ir",
+  "timestamp": "2026-12-01T12:00:00.000Z"
+}
+```
+
+### `POST /api/upload`
+
+Multipart form: `file` (required). `expireSeconds` is accepted by the form parser but is a tmpfiles parameter and has no effect on UploadKon.
+
+```bash
+curl -F "file=@photo.png" http://localhost:3000/api/upload
+```
+
+Success — `200`:
+
+```json
+{
+  "ok": true,
+  "shareUrl": "https://uploadkon.ir/download/...",
+  "directUrl": "https://uploadkon.ir/...",
+  "deleteUrl": "https://uploadkon.ir/delete/...",
+  "note": "Uploaded to UploadKon — guest files are deleted after 15 days.",
+  "raw": []
+}
+```
+
+`shareUrl`, `directUrl` and `deleteUrl` come from the provider's response message; any of them may be absent if the provider returns no link (see [Verification status](#verification-status)). `raw` carries the provider's raw message array for debugging.
+
+### Status codes and errors
+
+| Status | Meaning |
+|---|---|
+| `200` | Upload accepted (check `shareUrl` — an empty link means the provider gave no result). |
+| `400` | `file is required`, or the file extension is not in the provider's 25-type guest list. |
+| `413` | File exceeds the UploadKon guest limit of 100 MB. |
+| `502` | The upstream provider request failed (`Upload failed` / upstream error). |
+
+Error format:
+
+```json
+{ "ok": false, "error": "UploadKon guest limit is 100 MB per file." }
+```
+
+### cURL examples
+
+```bash
+# Health check
+curl http://localhost:3000/api/health
+
+# Upload a file
+curl -F "file=@report.pdf" http://localhost:3000/api/upload
+
+# Upload from a script and keep just the share URL
+curl -s -F "file=@photo.png" http://localhost:3000/api/upload | python3 -c "import sys,json; print(json.load(sys.stdin).get('shareUrl'))"
+```
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Browser["Browser\nUpload panel (drag & drop)"] --> Web["Next.js App Router\nsrc/app/page.tsx"]
+    Web --> Route["POST /api/upload\nsrc/app/api/upload/route.ts"]
+    Route --> Validate["Validate\n100 MB cap + 25-type allowlist"]
+    Validate --> Client["src/lib/uploadkon-client.ts\nuploadkonUpload()"]
+    Client --> Chunk{"File > 10 MB?"}
+    Chunk -- yes --> Slices["10 MB slices\nchunk / chunks / filename / filesize"]
+    Chunk -- no --> Single["Single multipart POST"]
+    Slices --> Upstream["uploadkon.ir\nKleeja host"]
+    Single --> Upstream
+    Upstream --> Parse["Parse success message HTML\n(download + delete links)"]
+    Parse --> Resp["{ ok, shareUrl, directUrl?, deleteUrl?, note?, raw? }"]
+    Resp --> Browser
+```
+
+There is no database and no storage of your own — files go straight to the provider. The app is a thin web/API layer over uploadkon.ir.
+
+---
 
 ## Provider protocol
 
@@ -16,28 +187,119 @@ UploadKon is a Persian (Farsi, RTL) Kleeja file/image host. Protocol mapped from
 - `POST https://uploadkon.ir/` (the homepage itself), multipart: `file=<blob>`, `submitr=1`, `ajax=1`, header `X-Requested-With: XMLHttpRequest`. Max 25 files, 100 MB each.
 - Files over 10 MB use the chunked path (`uploadChunks` in the site's `filedrop.js`): 10 MB slices, same POST, extra fields `chunk`, `chunks`, `filename`, `filesize`.
 - Response: JSON array `[{ message_type, message_content }]` — the success message HTML carries the download link (and usually a delete link), rendered by the site's `show_messages()`.
-- Guest extensions (25): gif, png, jpg, jpeg, bmp, zip, rar, docx, doc, pdf, psd, ppt, xls, xlsx, ppsx, iso, xml, srt, 7z, svg, mp3, z01, z02, gz, m4a. No .txt.
+- Guest extensions (25): `gif`, `png`, `jpg`, `jpeg`, `bmp`, `zip`, `rar`, `docx`, `doc`, `pdf`, `psd`, `ppt`, `xls`, `xlsx`, `ppsx`, `iso`, `xml`, `srt`, `7z`, `svg`, `mp3`, `z01`, `z02`, `gz`, `m4a`. No `.txt`.
 
-**Live status (honest):** the upload POST currently produces NO result from datacenter egress — one attempt returned the site's own security-system JSON ("the site's security system has been activated..."), other attempts HTTP 500 empty; a real cloud-browser check (3 attempts) reached 100/100 progress and then showed nothing — no link, no error. The adapter follows the verified client protocol exactly; retry from Render or any normal network. The API surfaces the failure honestly (502) instead of faking a link.
+---
 
-## Verification
+## Verification status
 
-UNVERIFIED — protocol mapped from live client code, but no live upload has succeeded yet (see above).
+**UNVERIFIED — protocol mapped from live client code, but no live upload has succeeded yet.**
 
-## Run locally
+The upload POST currently produces NO result from datacenter egress — one attempt returned the site's own security-system JSON ("the site's security system has been activated..."), other attempts HTTP 500 empty; a real cloud-browser check (3 attempts) reached 100/100 progress and then showed nothing — no link, no error. The adapter follows the verified client protocol exactly; retry from Render or any normal network. The API surfaces the failure honestly (502) instead of faking a link.
+
+---
+
+## Installation
+
+<details>
+<summary>Local setup</summary>
+
+Requirements: Node.js (LTS) and npm.
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
+```
+
+Production build:
+
+```bash
+npm run typecheck
 npm run build && npm run start
 ```
 
-## Deploy (Render)
+Docker:
 
-Blueprint included (`render.yaml`, Docker). No env vars are required — the
-provider URL has a sane default; see `.env.example` to override it.
+```bash
+docker build -t uploadkon-api .
+docker run -p 3000:3000 uploadkon-api
+```
 
-## Stack
+</details>
 
-Next.js 15 / React 19 / TypeScript, no database, no storage — files go
-straight to the provider.
+---
+
+## Deploy on Render
+
+Blueprint included (`render.yaml`, Docker). No env vars are required — the provider URL has a sane default; see `.env.example` to override it.
+
+| Setting | Value |
+|---|---|
+| Service | `uploadkonapi` (from `render.yaml`) |
+| Runtime | Docker |
+| Health check | `GET /api/health` |
+| Plan | Free |
+
+---
+
+## Configuration
+
+`.env.example`:
+
+```env
+# Provider (uploadkon.ir). Override only if the provider moves.
+UPLOADKON_BASE_URL=https://uploadkon.ir
+UPLOADKON_TIMEOUT_MS=120000
+```
+
+| Variable | Default | Description |
+|---|---|---|
+| `UPLOADKON_BASE_URL` | `https://uploadkon.ir` | Provider base URL. |
+| `UPLOADKON_TIMEOUT_MS` | `120000` | Upstream request timeout (ms). |
+
+---
+
+## Limitations
+
+- **Live upload unverified** (see [Verification status](#verification-status)) — the protocol is mapped from the provider's own client code, but no end-to-end upload has returned a link yet. Test from a normal network before relying on it.
+- Guest files are deleted after 15 days, and the delete link is the only way to remove one early — keep it safe.
+- 25 guest file types only; `.txt` is not one of them.
+- The provider's page structure and security checks can change without notice; the adapter in `src/lib/uploadkon-client.ts` is the one place that needs updating when it does.
+- This is an independent client/wrapper and is not the official uploadkon.ir site, SDK, or API. Provider behavior, limits, availability, and policies remain controlled by the upstream service.
+
+---
+
+## Changelog
+
+### v1.1.0 (2026-11-30)
+
+Own distinct UI (Sfile-inspired only) + anchor fix. Warm cream + Fraunces serif + teal accent, 3-step section.
+
+### v1.0.0 (2026-11-30)
+
+Standalone SfileX-style guest uploader, no key. `POST /api/upload` + `GET /api/health`, UploadKon protocol mapped from live client code.
+
+### Unreleased
+
+Sileo toasts and gooey search tabs (commit `66ca858`).
+
+---
+
+## Roadmap
+
+- Confirm a live upload end-to-end from Render/normal egress and flip the verification status.
+- Surface per-chunk progress for large files in the UI.
+- Optional multi-file queue (provider allows up to 25 files per batch).
+
+---
+
+## Contributing
+
+Small, focused PRs: keep the UI warm/minimal, keep every provider claim verifiable against the live site, and never present an unverified upload as tested. Run `npm run typecheck` and `npm run build` before opening a PR.
+
+---
+
+<p align="center">
+  <strong>UploadKon</strong><br>
+  <sub>Send a file. Share it anywhere.</sub>
+</p>
