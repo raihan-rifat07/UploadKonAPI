@@ -93,6 +93,20 @@ main{flex:1}
 .footer-links{display:flex;gap:18px}
 .footer-links a:hover{color:var(--ink)}
 
+/* ---- sileo toasts: warm cream / teal theme ---- */
+[data-sileo-viewport]{
+  --sileo-state-success:#0D7377;
+  --sileo-state-info:#0D7377;
+  --sileo-state-error:#B42318;
+  --sileo-state-warning:#B45309;
+}
+/* Toast fill is paper (#FFFDF8) in both themes, so descriptions need ink
+   text — sileo's light-theme default assumes a dark pill. */
+html [data-sileo-viewport][data-theme="light"] [data-sileo-description],
+html [data-sileo-viewport][data-theme="dark"] [data-sileo-description]{
+  color:rgba(28,25,23,.65);
+}
+
 @media (max-width:720px){
   .hero{padding:52px 0 22px}
   .hero h1{font-size:38px}

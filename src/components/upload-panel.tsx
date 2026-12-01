@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { sileo } from "sileo";
 import { CheckCircle2, Copy, FileUp, LoaderCircle, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
 
 const MAX = 100 * 1024 * 1024;
@@ -31,9 +32,9 @@ export function UploadPanel() {
   function choose(next: File | null) {
     if (!next) return;
     setUrl(""); setDeleteUrl(""); setMessage("");
-    if (next.size > MAX) { setStage("error"); setMessage("This guest profile is capped at 100 MB."); return; }
+    if (next.size > MAX) { setStage("error"); setMessage("This guest profile is capped at 100 MB."); sileo.error({ title: "File too large", description: "This guest profile is capped at 100 MB." }); return; }
     const blocked = validateFile(next.name);
-    if (blocked) { setStage("error"); setMessage(blocked); return; }
+    if (blocked) { setStage("error"); setMessage(blocked); sileo.error({ title: "File type not accepted", description: blocked }); return; }
     setFile(next); setStage("idle"); setProgress(0);
   }
 
@@ -41,11 +42,21 @@ export function UploadPanel() {
     if (!file || busy) return;
     setStage("uploading"); setProgress(30); setMessage(""); setUrl(""); setDeleteUrl("");
     try {
-      const form = new FormData();
-      form.set("file", file, file.name);
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
+      const data = await sileo.promise(
+        (async () => {
+          const form = new FormData();
+          form.set("file", file, file.name);
+          const res = await fetch("/api/upload", { method: "POST", body: form });
+          const d = await res.json();
+          if (!res.ok || !d.ok) throw new Error(d.error || "Upload failed");
+          return d;
+        })(),
+        {
+          loading: { title: "Uploading", description: file.name },
+          success: (d) => ({ title: "Upload complete", description: d.note || "File is ready to share." }),
+          error: (err) => ({ title: "Upload failed", description: err instanceof Error ? err.message : "Upload failed" }),
+        },
+      );
       setUrl(data.shareUrl || data.directUrl || "");
       if (data.deleteUrl) setDeleteUrl(data.deleteUrl);
       setProgress(100); setStage("done");
@@ -58,6 +69,7 @@ export function UploadPanel() {
   async function copy(text: string) {
     await navigator.clipboard.writeText(text);
     setMessage("Link copied.");
+    sileo.success({ title: "Link copied", description: "Share link is on your clipboard." });
   }
 
   return (
