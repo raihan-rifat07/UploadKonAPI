@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "UploadKon — Share files with a cleaner interface",
   description: "Persian file & image host — uploadkon.ir. Guest upload, no account, no API key.",
   keywords: ["file sharing", "UploadKon", "file uploader"],
-  icons: { icon: "/favicon.svg", apple: "/icon.svg" },
+  icons: { icon: "/logo-mark.svg", apple: "/logo-mark.svg" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

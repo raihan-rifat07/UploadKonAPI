@@ -1,12 +1,30 @@
-# UploadKon
+<!-- ==================== HEADER ==================== -->
 
 <p align="center">
-  <img src="./docs/banner.png" alt="UploadKon — Send a file. Share it anywhere." width="100%">
+  <img src="public/logo-mark.svg" alt="UploadKonAPI Logo" width="110">
+</p>
+
+<h1 align="center">UploadKonAPI</h1>
+
+<p align="center">
+  <strong>Send a file. Share it anywhere.</strong>
 </p>
 
 <p align="center">
-  <strong>Send a file. Share it anywhere.</strong><br>
   A warm, simple guest uploader for <a href="https://uploadkon.ir">uploadkon.ir</a> — no account, no API key. Pick a file, get a share link, done.
+</p>
+
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/UploadKonAPI">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/raihan-rifat07/UploadKonAPI?style=for-the-badge&logo=github&label=Stars" alt="Stars">
+  <img src="https://img.shields.io/github/forks/raihan-rifat07/UploadKonAPI?style=for-the-badge&logo=github&label=Forks" alt="Forks">
+  <img src="https://img.shields.io/github/issues/raihan-rifat07/UploadKonAPI?style=for-the-badge&label=Issues" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/raihan-rifat07/UploadKonAPI?style=for-the-badge&label=Last Commit" alt="Last Commit">
 </p>
 
 <p align="center">
@@ -18,34 +36,41 @@
 </p>
 
 <p align="center">
-  <a href="#api-reference"><strong>API Docs</strong></a>
-  &nbsp;·&nbsp;
-  <a href="#installation"><strong>Self-host</strong></a>
-  &nbsp;·&nbsp;
-  <a href="#provider-protocol"><strong>Provider protocol</strong></a>
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#deployment">Deployment</a>
 </p>
 
-> **Live demo:** none linked — the Render service (`uploadkonapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-01, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Render](#deploy-on-render) section below.
-
 ---
 
-## Table of contents
+> **Live demo:** none linked — the Render service (`uploadkonapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-05, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Deploy on Render](#deploy-on-render) section below.
 
-- [Features](#features)
-- [How it works](#how-it-works)
-- [API reference](#api-reference)
-- [Architecture](#architecture)
-- [Provider protocol](#provider-protocol)
-- [Verification status](#verification-status)
-- [Installation](#installation)
-- [Deploy on Render](#deploy-on-render)
-- [Configuration](#configuration)
-- [Limitations](#limitations)
-- [Changelog](#changelog)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
+## Screenshots
 
----
+![UploadKon — Send a file. Share it anywhere.](./docs/banner.png)
+
+The banner above (`docs/banner.png`) is the project's hero image. No live-site screenshot is included because the Render service is not currently serving the app (see the note above).
+
+## Overview
+
+**UploadKonAPI** is a standalone guest uploader for [uploadkon.ir](https://uploadkon.ir), a Persian (Farsi, RTL) Kleeja file/image host.
+
+It is a thin web/API layer over the provider: files go straight to uploadkon.ir. There is no database and no storage of your own — no accounts, no API keys, no signup screens, no waiting rooms.
+
+### Project Highlights
+
+| Component | Technology |
+|---|---|
+| Backend | Next.js 15.5.2 App Router (TypeScript) |
+| Frontend | React 19, warm cream + Fraunces serif + teal accent |
+| Uploads | Guest upload, up to 100 MB, 10 MB chunked slices |
+| Provider | uploadkon.ir (Kleeja host) |
+| Notifications | Sileo toasts |
+| Deployment | Docker + Render Blueprint (`render.yaml`) |
 
 ## Features
 
@@ -65,8 +90,6 @@
 | UI | Sileo toasts, responsive mobile/desktop |
 | Deployment | Docker + Render Blueprint (`render.yaml`), no env vars required |
 
----
-
 ## How it works
 
 Three steps, nothing else. No signup screens, no waiting rooms.
@@ -77,9 +100,27 @@ Three steps, nothing else. No signup screens, no waiting rooms.
 | 02 — We upload it | Straight to uploadkon.ir, in 10 MB chunks when the file is big. |
 | 03 — Copy the link | Share it anywhere. Keep the delete link safe — guest files vanish after 15 days. |
 
----
+## Architecture
 
-## API reference
+```mermaid
+flowchart TD
+    Browser["Browser\nUpload panel (drag & drop)"] --> Web["Next.js App Router\nsrc/app/page.tsx"]
+    Web --> Route["POST /api/upload\nsrc/app/api/upload/route.ts"]
+    Route --> Validate["Validate\n100 MB cap + 25-type allowlist"]
+    Validate --> Client["src/lib/uploadkon-client.ts\nuploadkonUpload()"]
+    Client --> Chunk{"File > 10 MB?"}
+    Chunk -- yes --> Slices["10 MB slices\nchunk / chunks / filename / filesize"]
+    Chunk -- no --> Single["Single multipart POST"]
+    Slices --> Upstream["uploadkon.ir\nKleeja host"]
+    Single --> Upstream
+    Upstream --> Parse["Parse success message HTML\n(download + delete links)"]
+    Parse --> Resp["{ ok, shareUrl, directUrl?, deleteUrl?, note?, raw? }"]
+    Resp --> Browser
+```
+
+There is no database and no storage of your own — files go straight to the provider. The app is a thin web/API layer over uploadkon.ir.
+
+## API Reference
 
 Base URL: your deployment, e.g. `http://localhost:3000`.
 
@@ -156,30 +197,6 @@ curl -F "file=@report.pdf" http://localhost:3000/api/upload
 curl -s -F "file=@photo.png" http://localhost:3000/api/upload | python3 -c "import sys,json; print(json.load(sys.stdin).get('shareUrl'))"
 ```
 
----
-
-## Architecture
-
-```mermaid
-flowchart TD
-    Browser["Browser\nUpload panel (drag & drop)"] --> Web["Next.js App Router\nsrc/app/page.tsx"]
-    Web --> Route["POST /api/upload\nsrc/app/api/upload/route.ts"]
-    Route --> Validate["Validate\n100 MB cap + 25-type allowlist"]
-    Validate --> Client["src/lib/uploadkon-client.ts\nuploadkonUpload()"]
-    Client --> Chunk{"File > 10 MB?"}
-    Chunk -- yes --> Slices["10 MB slices\nchunk / chunks / filename / filesize"]
-    Chunk -- no --> Single["Single multipart POST"]
-    Slices --> Upstream["uploadkon.ir\nKleeja host"]
-    Single --> Upstream
-    Upstream --> Parse["Parse success message HTML\n(download + delete links)"]
-    Parse --> Resp["{ ok, shareUrl, directUrl?, deleteUrl?, note?, raw? }"]
-    Resp --> Browser
-```
-
-There is no database and no storage of your own — files go straight to the provider. The app is a thin web/API layer over uploadkon.ir.
-
----
-
 ## Provider protocol
 
 UploadKon is a Persian (Farsi, RTL) Kleeja file/image host. Protocol mapped from the live site's own client code (2026-11-30):
@@ -189,60 +206,69 @@ UploadKon is a Persian (Farsi, RTL) Kleeja file/image host. Protocol mapped from
 - Response: JSON array `[{ message_type, message_content }]` — the success message HTML carries the download link (and usually a delete link), rendered by the site's `show_messages()`.
 - Guest extensions (25): `gif`, `png`, `jpg`, `jpeg`, `bmp`, `zip`, `rar`, `docx`, `doc`, `pdf`, `psd`, `ppt`, `xls`, `xlsx`, `ppsx`, `iso`, `xml`, `srt`, `7z`, `svg`, `mp3`, `z01`, `z02`, `gz`, `m4a`. No `.txt`.
 
----
-
 ## Verification status
 
 **UNVERIFIED — protocol mapped from live client code, but no live upload has succeeded yet.**
 
 The upload POST currently produces NO result from datacenter egress — one attempt returned the site's own security-system JSON ("the site's security system has been activated..."), other attempts HTTP 500 empty; a real cloud-browser check (3 attempts) reached 100/100 progress and then showed nothing — no link, no error. The adapter follows the verified client protocol exactly; retry from Render or any normal network. The API surfaces the failure honestly (502) instead of faking a link.
 
----
+## Technology Stack
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=nextjs,typescript,react,docker,github" alt="Technology Stack">
+</p>
+
+| Technology | Purpose |
+|---|---|
+| Next.js 15.5.2 | App Router framework (API routes + UI) |
+| TypeScript 5.9 | Application language |
+| React 19 | Frontend UI |
+| lucide-react | Icons |
+| Sileo | Toast notifications |
+| Docker | Containerized deployment |
+| Render | Hosting (Blueprint) |
 
 ## Installation
 
-<details>
-<summary>Local setup</summary>
+### Requirements
 
-Requirements: Node.js (LTS) and npm.
+- Node.js (LTS)
+- npm
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/raihan-rifat07/UploadKonAPI.git
+cd UploadKonAPI
+```
+
+### 2. Install Dependencies
 
 ```bash
 npm install
+```
+
+### 3. Start the Development Server
+
+```bash
 npm run dev      # http://localhost:3000
 ```
 
-Production build:
+### 4. Production Build
 
 ```bash
 npm run typecheck
 npm run build && npm run start
 ```
 
-Docker:
+### 5. Docker
 
 ```bash
 docker build -t uploadkon-api .
 docker run -p 3000:3000 uploadkon-api
 ```
 
-</details>
-
----
-
-## Deploy on Render
-
-Blueprint included (`render.yaml`, Docker). No env vars are required — the provider URL has a sane default; see `.env.example` to override it.
-
-| Setting | Value |
-|---|---|
-| Service | `uploadkonapi` (from `render.yaml`) |
-| Runtime | Docker |
-| Health check | `GET /api/health` |
-| Plan | Free |
-
----
-
-## Configuration
+## Environment Variables
 
 `.env.example`:
 
@@ -257,7 +283,65 @@ UPLOADKON_TIMEOUT_MS=120000
 | `UPLOADKON_BASE_URL` | `https://uploadkon.ir` | Provider base URL. |
 | `UPLOADKON_TIMEOUT_MS` | `120000` | Upstream request timeout (ms). |
 
----
+No env vars are required — the provider URL has a sane default.
+
+## Project Structure
+
+```text
+UploadKonAPI/
+├── docs/
+│   └── banner.png
+├── public/
+│   ├── logo-mark.svg
+│   └── robots.txt
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── health/
+│   │   │   │   └── route.ts
+│   │   │   └── upload/
+│   │   │       └── route.ts
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── site-shell.tsx
+│   │   └── upload-panel.tsx
+│   └── lib/
+│       └── uploadkon-client.ts
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── next-env.d.ts
+├── next.config.mjs
+├── package.json
+├── package-lock.json
+├── README.md
+├── render.yaml
+└── tsconfig.json
+```
+
+## Deployment
+
+<a id="deployment"></a>
+
+The application can be deployed as a Docker web service on Render. Blueprint included (`render.yaml`, Docker). No env vars are required — the provider URL has a sane default; see `.env.example` to override it.
+
+### Render Configuration
+
+| Setting | Value |
+|---|---|
+| Service | `uploadkonapi` (from `render.yaml`) |
+| Runtime | Docker |
+| Health check | `GET /api/health` |
+| Plan | Free |
+
+### Deployment Steps
+
+1. Push the project to GitHub.
+2. Create a new Render Web Service from the Blueprint (`render.yaml`).
+3. Deploy the service.
+4. Test `/api/health` and an upload from a normal network (see [Verification status](#verification-status)).
 
 ## Limitations
 
@@ -266,8 +350,6 @@ UPLOADKON_TIMEOUT_MS=120000
 - 25 guest file types only; `.txt` is not one of them.
 - The provider's page structure and security checks can change without notice; the adapter in `src/lib/uploadkon-client.ts` is the one place that needs updating when it does.
 - This is an independent client/wrapper and is not the official uploadkon.ir site, SDK, or API. Provider behavior, limits, availability, and policies remain controlled by the upstream service.
-
----
 
 ## Changelog
 
@@ -283,23 +365,28 @@ Standalone SfileX-style guest uploader, no key. `POST /api/upload` + `GET /api/h
 
 Sileo toasts and gooey search tabs (commit `66ca858`).
 
----
-
 ## Roadmap
 
 - Confirm a live upload end-to-end from Render/normal egress and flip the verification status.
 - Surface per-chunk progress for large files in the UI.
 - Optional multi-file queue (provider allows up to 25 files per batch).
 
----
-
 ## Contributing
 
 Small, focused PRs: keep the UI warm/minimal, keep every provider claim verifiable against the live site, and never present an unverified upload as tested. Run `npm run typecheck` and `npm run build` before opening a PR.
 
+## License
+
+Choose and include the license that actually applies to this repository before publishing. Do not claim MIT licensing unless an MIT `LICENSE` file is included.
+
 ---
 
 <p align="center">
-  <strong>UploadKon</strong><br>
-  <sub>Send a file. Share it anywhere.</sub>
+  <strong>UploadKonAPI</strong>
+  <br>
+  Send a file. Share it anywhere.
+  <br><br>
+  <a href="https://github.com/raihan-rifat07/UploadKonAPI">GitHub Repository</a>
+  <br>
+  <sub>Built with Next.js · TypeScript · React</sub>
 </p>
