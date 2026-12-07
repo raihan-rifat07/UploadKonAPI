@@ -376,8 +376,8 @@ Sileo toasts and gooey search tabs (commit `66ca858`).
 Small, focused PRs: keep the UI warm/minimal, keep every provider claim verifiable against the live site, and never present an unverified upload as tested. Run `npm run typecheck` and `npm run build` before opening a PR.
 
 ## License
-
-Choose and include the license that actually applies to this repository before publishing. Do not claim MIT licensing unless an MIT `LICENSE` file is included.
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
 ---
 
