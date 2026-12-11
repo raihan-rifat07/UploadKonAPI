@@ -8,7 +8,8 @@ const MAX = 100 * 1024 * 1024;
 const ALLOWED_EXTS: string[] = ["gif", "png", "jpg", "jpeg", "bmp", "zip", "rar", "docx", "doc", "pdf", "psd", "ppt", "xls", "xlsx", "ppsx", "iso", "xml", "srt", "7z", "svg", "mp3", "z01", "z02", "gz", "m4a"];
 
 function validateFile(filename: string): string | undefined {
-  const ext = filename.split(".").pop()?.toLowerCase() || "";
+  const dot = filename.lastIndexOf(".");
+  const ext = dot > 0 ? filename.slice(dot + 1).toLowerCase() : "";
   if (!ext) return "UploadKon needs a file extension.";
   if (!ALLOWED_EXTS.includes(ext)) return `UploadKon does not accept .${ext} for guests.`;
   return undefined;

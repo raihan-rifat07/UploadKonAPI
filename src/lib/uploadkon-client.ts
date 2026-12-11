@@ -43,7 +43,8 @@ export const UPLOADKON_ALLOWED_EXTS: string[] = [
 ];
 
 export function uploadkonValidate(filename: string): string | undefined {
-  const ext = filename.split(".").pop()?.toLowerCase() || "";
+  const dot = filename.lastIndexOf(".");
+  const ext = dot > 0 ? filename.slice(dot + 1).toLowerCase() : "";
   if (!ext) return "UploadKon needs a file extension.";
   if (!UPLOADKON_ALLOWED_EXTS.includes(ext)) {
     return `UploadKon does not accept .${ext} for guests (allowed: ${UPLOADKON_ALLOWED_EXTS.join(", ")}).`;
@@ -129,7 +130,7 @@ function parseUploadResponse(text: string): UploadkonUpload {
   try {
     payload = JSON.parse(text);
   } catch {
-    throw new Error(`UploadKon returned a non-JSON response: ${text.slice(0, 200)}`);
+    throw new Error("UploadKon returned a non-JSON response (its security system may be blocking this server)");
   }
   if (!Array.isArray(payload)) throw new Error("UploadKon returned an unexpected response shape");
   const messages = payload as UploadkonMessage[];
@@ -162,7 +163,7 @@ async function postChunk(opts: {
   }
   const res = await fetchWithTimeout(BASE_URL + "/", { method: "POST", headers: uploadHeaders(), body: form });
   const text = await res.text();
-  if (!res.ok) throw new Error(`UploadKon returned HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : " (empty body)"}`);
+  if (!res.ok) throw new Error(`UploadKon returned HTTP ${res.status}`);
   return text;
 }
 
