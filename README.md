@@ -28,9 +28,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-15.5.2-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 15.5.2">
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.9">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111111" alt="React 19">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=111111" alt="React">
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker ready">
   <img src="https://img.shields.io/badge/Render-Ready-46E3B7?style=for-the-badge&logo=render&logoColor=111111" alt="Render ready">
 </p>
@@ -47,13 +47,31 @@
 
 ---
 
-> **Live demo:** none linked — the Render service (`uploadkonapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-05, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Deploy on Render](#deploy-on-render) section below.
+> **Live demo:** none linked — the Render service (`uploadkonapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-05, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Deployment](#deployment) section below.
 
 ## Screenshots
 
 ![UploadKon — Send a file. Share it anywhere.](./docs/banner.png)
 
-The banner above (`docs/banner.png`) is the project's hero image. No live-site screenshot is included because the Render service is not currently serving the app (see the note above).
+The banner above (`docs/banner.png`) is the project's hero image. The shots below are from the current build, captured 2026-12-13 against the local app (real uploads to uploadkon.ir — see [Verification status](#verification-status)).
+
+### Upload
+
+<p align="center"><img src="./docs/screenshots/upload-1440.png" alt="UploadKon upload page with cloud dropzone" width="100%" /></p>
+
+<p align="center"><img src="./docs/screenshots/upload-progress-1440.png" alt="Upload in progress with the cloud well filling" width="100%" /></p>
+
+<p align="center"><img src="./docs/screenshots/upload-results-1440.png" alt="Completed upload with share link" width="100%" /></p>
+
+### Background effects
+
+<p align="center"><img src="./docs/screenshots/effects-1440.png" alt="Background effects menu in the header" width="100%" /></p>
+
+<p align="center"><img src="./docs/screenshots/effects-sakura-1440.png" alt="Sakura petals falling over the upload page" width="100%" /></p>
+
+### Mobile
+
+<p align="center"><img src="./docs/screenshots/upload-360.png" alt="UploadKon on mobile" width="49%" /> <img src="./docs/screenshots/effects-360.png" alt="Background effects menu on mobile" width="49%" /></p>
 
 ## Overview
 
@@ -79,7 +97,10 @@ It is a thin web/API layer over the provider: files go straight to uploadkon.ir.
 | Upload | Guest upload — no account, no API key |
 | Upload | Up to **100 MB** per file (provider guest cap) |
 | Upload | Files over 10 MB use the provider's chunked path (10 MB slices) |
-| Upload | Drag-and-drop or file picker, with progress |
+| Upload | Drag-and-drop or file picker, with real per-file progress |
+| Upload | Cloud dropzone: the well fills with real XHR upload progress, then turns green with the share link, copy button and delete-link reminder |
+| Upload | File queue with per-file status (queued → uploading → done / error) and retry |
+| UI | **Background effects** — gear in the header opens Off / sakura petals / snowfall plus a density slider (20–100); saved on this device, off by default, skipped when the system asks for reduced motion |
 | Upload | **25 guest file types** (images, documents, archives, audio) |
 | Upload | Delete link returned with the upload, when the provider gives one |
 | Upload | Guest files deleted after **15 days** (provider policy) |
@@ -104,7 +125,8 @@ Three steps, nothing else. No signup screens, no waiting rooms.
 
 ```mermaid
 flowchart TD
-    Browser["Browser\nUpload panel (drag & drop)"] --> Web["Next.js App Router\nsrc/app/page.tsx"]
+    Browser["Browser\nUpload panel + cloud dropzone\n(src/components/file-upload/FileUpload.tsx)"] --> Web["Next.js App Router\nsrc/app/page.tsx"]
+    Browser --> FX["Background effects\nHeader gear (src/components/effects-toggle.tsx)\n→ src/lib/effects/manager.ts\n(petals / snow canvas, localStorage)"]
     Web --> Route["POST /api/upload\nsrc/app/api/upload/route.ts"]
     Route --> Validate["Validate\n100 MB cap + 25-type allowlist"]
     Validate --> Client["src/lib/uploadkon-client.ts\nuploadkonUpload()"]
@@ -208,9 +230,11 @@ UploadKon is a Persian (Farsi, RTL) Kleeja file/image host. Protocol mapped from
 
 ## Verification status
 
-**UNVERIFIED — protocol mapped from live client code, but no live upload has succeeded yet.**
+**VERIFIED — live upload succeeded 2026-12-13.**
 
-The upload POST currently produces NO result from datacenter egress — one attempt returned the site's own security-system JSON ("the site's security system has been activated..."), other attempts HTTP 500 empty; a real cloud-browser check (3 attempts) reached 100/100 progress and then showed nothing — no link, no error. The adapter follows the verified client protocol exactly; retry from Render or any normal network. The API surfaces the failure honestly (502) instead of faking a link.
+A real end-to-end upload from this network returned a share link, a direct link and a delete link: a 9,786-byte PNG uploaded through the app's own UI and again through `POST /api/upload` came back as `https://uploadkon.ir/uploads/…test-photo.png`, and a `GET` of that URL returned `200 image/png`, 9,786 bytes — byte-identical to the file sent. The provider's success message ("photo uploaded successfully") is parsed for the links, as documented in [Provider protocol](#provider-protocol).
+
+Previously unverified (2026-11-30): the upload POST produced no result from datacenter egress — one attempt returned the site's security-system JSON, other attempts HTTP 500 empty. The adapter follows the verified client protocol exactly, and the API still surfaces a failure honestly (502) instead of faking a link.
 
 ## Technology Stack
 
@@ -290,13 +314,23 @@ No env vars are required — the provider URL has a sane default.
 ```text
 UploadKonAPI/
 ├── docs/
-│   └── banner.png
+│   ├── banner.png
+│   └── screenshots/
+│       ├── upload-1440.png
+│       ├── upload-progress-1440.png
+│       ├── upload-results-1440.png
+│       ├── effects-1440.png
+│       ├── effects-sakura-1440.png
+│       ├── upload-360.png
+│       └── effects-360.png
 ├── public/
 │   ├── logo-mark.svg
 │   └── robots.txt
 ├── src/
 │   ├── app/
 │   │   ├── api/
+│   │   │   ├── [...slug]/
+│   │   │   │   └── route.ts
 │   │   │   ├── health/
 │   │   │   │   └── route.ts
 │   │   │   └── upload/
@@ -305,9 +339,20 @@ UploadKonAPI/
 │   │   ├── layout.tsx
 │   │   └── page.tsx
 │   ├── components/
+│   │   ├── effects-toggle.tsx
+│   │   ├── file-upload/
+│   │   │   ├── FileUpload.tsx
+│   │   │   ├── Well.tsx
+│   │   │   ├── parts.tsx
+│   │   │   ├── useUploadFlow.ts
+│   │   │   └── useUploadQueue.ts
 │   │   ├── site-shell.tsx
 │   │   └── upload-panel.tsx
 │   └── lib/
+│       ├── effects/
+│       │   ├── manager.ts
+│       │   ├── sakura/
+│       │   └── snow/
 │       └── uploadkon-client.ts
 ├── .env.example
 ├── .gitignore
@@ -345,7 +390,7 @@ The application can be deployed as a Docker web service on Render. Blueprint inc
 
 ## Limitations
 
-- **Live upload unverified** (see [Verification status](#verification-status)) — the protocol is mapped from the provider's own client code, but no end-to-end upload has returned a link yet. Test from a normal network before relying on it.
+- **Live upload verified 2026-12-13** (see [Verification status](#verification-status)) — the provider's page structure and security checks can change without notice; the adapter in `src/lib/uploadkon-client.ts` is the one place that needs updating when it does.
 - Guest files are deleted after 15 days, and the delete link is the only way to remove one early — keep it safe.
 - 25 guest file types only; `.txt` is not one of them.
 - The provider's page structure and security checks can change without notice; the adapter in `src/lib/uploadkon-client.ts` is the one place that needs updating when it does.
@@ -363,11 +408,10 @@ Standalone SfileX-style guest uploader, no key. `POST /api/upload` + `GET /api/h
 
 ### Unreleased
 
-Sileo toasts and gooey search tabs (commit `66ca858`).
+Cloud dropzone upload UI (well fills with real XHR progress, file queue with status + retry, share/delete links with copy) and background effects (header gear: Off / sakura petals / snowfall + density 20–100). Live upload verified 2026-12-13 (see [Verification status](#verification-status)). Screenshots retaken from the current build.
 
 ## Roadmap
 
-- Confirm a live upload end-to-end from Render/normal egress and flip the verification status.
 - Surface per-chunk progress for large files in the UI.
 - Optional multi-file queue (provider allows up to 25 files per batch).
 
