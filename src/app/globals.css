@@ -107,6 +107,20 @@ html [data-sileo-viewport][data-theme="dark"] [data-sileo-description]{
   color:rgba(28,25,23,.65);
 }
 
+/* ---- background effects (sakura / snow): gear toggle in the header ---- */
+.fx-wrap{position:relative;display:inline-flex}
+.fx-backdrop{position:fixed;inset:0;border:0;background:none;padding:0;cursor:default;z-index:29}
+.fx-popover{position:absolute;top:calc(100% + 10px);right:0;z-index:30;width:220px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(28,25,23,.14);padding:14px}
+.fx-title{font-size:13px;font-weight:700;margin-bottom:10px}
+.fx-opts{display:flex;flex-direction:column;gap:2px}
+.fx-opt{display:flex;align-items:center;gap:9px;font-size:14px;padding:7px 8px;border-radius:9px;cursor:pointer}
+.fx-opt:hover{background:#F5F1E8}
+.fx-opt input{accent-color:var(--accent)}
+.fx-density{display:block;margin-top:12px;font-size:13px}
+.fx-density-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px}
+.fx-density-val{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fx-density input[type="range"]{width:100%;accent-color:var(--accent)}
+
 @media (max-width:720px){
   .hero{padding:52px 0 22px}
   .hero h1{font-size:38px}

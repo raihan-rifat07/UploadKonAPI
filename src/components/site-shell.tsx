@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, UploadCloud } from "lucide-react";
 import { useState } from "react";
+import { EffectsToggle } from "./effects-toggle";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="nav-actions">
             <span className="cap-note">100 MB guest</span>
+            <EffectsToggle />
             <Link className="upload-nav" href="/#upload"><UploadCloud size={16}/> Upload</Link>
             <button className="mobile-toggle" onClick={() => setOpen((v) => !v)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>{open ? <X size={19}/> : <Menu size={19}/>}</button>
           </div>
